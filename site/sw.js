@@ -1,5 +1,5 @@
 // Offline support: app shell is served stale-while-revalidate, menu data network-first.
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `crous-shell-${VERSION}`;
 const DATA = "crous-data";
 const SHELL_FILES = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png"];

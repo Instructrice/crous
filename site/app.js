@@ -53,6 +53,19 @@ function openingFlags(date) {
   return op[idx] || "";
 }
 
+// Service hours of a meal, read from the restaurant's "Horaires" text
+// (e.g. "SELF : 11h15 - 13h45", "SERVICE DU SOIR : ... (18h00-19h30)").
+function mealHours(key) {
+  const lines = (state.data?.resto.infos || []).find((i) => /horaire/i.test(i.title))?.lines || [];
+  const range = /(\d{1,2})\s*h\s*(\d{2})?\s*(?:-|–|à)\s*(\d{1,2})\s*h\s*(\d{2})?/i;
+  let line;
+  if (key === "soir") line = lines.find((l) => /soir|d[îi]ner/i.test(l) && range.test(l));
+  else if (key === "matin") line = lines.find((l) => /matin|petit/i.test(l) && range.test(l));
+  else line = lines.find((l) => /self/i.test(l) && range.test(l)) || lines.find((l) => range.test(l) && !/soir|matin/i.test(l));
+  const m = line?.match(range);
+  return m ? `${Number(m[1])}h${m[2] || ""} – ${Number(m[3])}h${m[4] || ""}` : "";
+}
+
 function dayStatus(date) {
   const day = dayInfo(date);
   const meals = usefulMeals(day);
@@ -60,13 +73,12 @@ function dayStatus(date) {
   if (meals.length && (meals.every((m) => m.closed || !m.sections.length) && (closedNotice || meals.some((m) => m.closed)))) {
     return { label: "Fermé", cls: "closed" };
   }
-  if (hasMenu(day)) {
-    const served = meals.filter((m) => m.sections.length).map((m) => MEAL_WORD[m.key] || m.name.toLowerCase());
-    return { label: `Ouvert ${served.join(" et ")}`, cls: "" };
-  }
   const flags = openingFlags(date);
-  if (flags && !flags.includes("1")) return { label: "Fermé", cls: "closed" };
-  return null;
+  if (!hasMenu(day) && flags && !flags.includes("1")) return { label: "Fermé", cls: "closed" };
+  const meal = meals.find((m) => m.key === state.meal);
+  if (meal?.closed) return { label: "Fermé", cls: "closed" };
+  const hours = mealHours(state.meal || "midi");
+  return hours ? { label: hours, cls: "time" } : null;
 }
 
 function relativeTitle(date) {
@@ -116,7 +128,10 @@ function renderHeader() {
   const st = dayStatus(date);
   const pill = $("#day-status");
   pill.hidden = !st;
-  if (st) { pill.textContent = st.label; pill.className = `status ${st.cls}`; }
+  if (st) {
+    pill.className = `status ${st.cls}`;
+    pill.innerHTML = (st.cls === "time" ? ICON_CLOCK : "") + esc(st.label);
+  }
 }
 
 function itemHtml(raw) {
@@ -137,7 +152,8 @@ function itemHtml(raw) {
 }
 
 const ICON_PLATE = `<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="28" cy="30" r="15"/><circle cx="28" cy="30" r="9" opacity=".5"/><path d="M8 12v10a3 3 0 0 0 3 3v19M8 12v8M14 12v10a3 3 0 0 1-3 3M48 12c-3 2-4 6-4 11h4v21" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ICON_INFO = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1" stroke-linecap="round"/></svg>`;
+const ICON_CLOCK = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V8l2.3 1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_INFO =`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1" stroke-linecap="round"/></svg>`;
 
 function emptyState(title, text, withNext = true) {
   const next = withNext ? state.dates.find((d) => d > state.selected && hasMenu(dayInfo(d))) : null;
@@ -193,40 +209,13 @@ function renderMenu() {
   main.classList.add("enter");
 }
 
-function renderInfos() {
-  const r = state.data.resto;
-  $("#resto-name").textContent = r.name || "Resto U' Cap Sud";
-  $("#resto-zone").textContent = r.zone || "";
-  if (r.source) $("#source").href = r.source;
-  const blocks = (r.infos || []).map((i) => `<div><h3>${esc(i.title)}</h3><p>${i.lines.map(esc).join("<br>")}</p></div>`);
-  if (r.address) {
-    const q = r.lat && r.lon ? `${r.lat},${r.lon}` : r.address;
-    blocks.unshift(`<div><h3>Adresse</h3><p><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">${esc(r.address)}</a></p></div>`);
-  }
-  if (r.phone) blocks.push(`<div><h3>Téléphone</h3><p><a href="tel:${esc(r.phone.replace(/\s/g, ""))}">${esc(r.phone)}</a></p></div>`);
-  $("#infos-body").innerHTML = blocks.join("");
-  $("#infos").hidden = !blocks.length;
-}
-
-function renderUpdated() {
-  const u = state.data?.updated;
-  if (!u) return;
-  const mins = Math.round((Date.now() - new Date(u).getTime()) / 60000);
-  let rel;
-  if (mins < 1) rel = "à l'instant";
-  else if (mins < 60) rel = `il y a ${mins} min`;
-  else if (mins < 60 * 24) rel = `il y a ${Math.round(mins / 60)} h`;
-  else rel = `le ${new Date(u).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
-  $("#updated").textContent = `Menu mis à jour ${rel}${navigator.onLine ? "" : " · hors ligne"}`;
-}
-
 function select(date, { keepMeal = false } = {}) {
   if (!date) return;
   state.selected = date;
   if (!keepMeal) state.meal = null;
-  renderHeader();
   renderDays();
   renderMenu();
+  renderHeader();
   // Bring the start of the menu back into view when the user was scrolled down.
   const y = $(".top").getBoundingClientRect().bottom + window.scrollY;
   if (window.scrollY > y) window.scrollTo({ top: y, behavior: "smooth" });
@@ -266,8 +255,6 @@ function apply(data) {
   const prevSelected = state.selected;
   state.data = data;
   buildDates();
-  renderInfos();
-  renderUpdated();
   const keep = prevSelected && state.dates.includes(prevSelected) && prevSelected >= todayIso();
   select(keep ? prevSelected : pickDefault(), { keepMeal: keep });
 }
@@ -291,6 +278,7 @@ $("#meals").addEventListener("click", (e) => {
   if (!b) return;
   state.meal = b.dataset.meal;
   renderMenu();
+  renderHeader();
 });
 $("#menu").addEventListener("click", (e) => {
   const b = e.target.closest("[data-goto]");
@@ -315,13 +303,11 @@ document.addEventListener("keydown", (e) => {
 let lastLoad = Date.now();
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || !state.data) return;
-  if (Date.now() - lastLoad < 5 * 60 * 1000 && state.dates.includes(todayIso())) { renderUpdated(); return; }
+  if (Date.now() - lastLoad < 5 * 60 * 1000 && state.dates.includes(todayIso())) return;
   lastLoad = Date.now();
   const data = await load({ quiet: true });
   if (data) apply(data);
 });
-window.addEventListener("online", renderUpdated);
-window.addEventListener("offline", renderUpdated);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
