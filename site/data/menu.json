@@ -1,0 +1,57 @@
+{
+  "updated": "2026-12-20T20:59:14.894Z",
+  "resto": {
+    "id": "r396",
+    "name": "Resto U' Cap Sud",
+    "zone": "Pau",
+    "opening": [
+      "011",
+      "011",
+      "011",
+      "011",
+      "010",
+      "000",
+      "000"
+    ],
+    "closing": false,
+    "lat": 43.313083,
+    "lon": -0.367188,
+    "address": "2 avenue Poplawski à PAU",
+    "phone": "05 59 14 01 75",
+    "infos": [
+      {
+        "title": "Horaires",
+        "lines": [
+          "du lundi au vendredi",
+          "SELF : 11h15 - 13h45",
+          "SERVICE DU SOIR : fermé à partir de 29/05 et reprendra en septembre 2026 (18h00-19h30).",
+          "BAR : 11h30-14h",
+          "SANDWICHERIE : 11h15 - 13h45",
+          "L'OASIS (restaurant administratif) : 11h30 - 13h45"
+        ]
+      },
+      {
+        "title": "Moyen d'accès",
+        "lines": [
+          "Bus 2,4, 6 et 13"
+        ]
+      },
+      {
+        "title": "Pratique",
+        "lines": [
+          "Accessible aux personnes à mobilité réduite",
+          "WIFI disponible"
+        ]
+      },
+      {
+        "title": "Paiements possibles",
+        "lines": [
+          "Carte bancaire",
+          "IZLY"
+        ]
+      }
+    ],
+    "source": "https://www.crous-bordeaux.fr/restaurant/resto-u-cap-sud/"
+  },
+  "days": []
+}
