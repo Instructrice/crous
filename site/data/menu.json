@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T20:59:14.894Z",
+  "updated": "2026-12-24T11:29:05.392Z",
   "resto": {
     "id": "r396",
     "name": "Resto U' Cap Sud",
@@ -13,7 +13,7 @@
       "000",
       "000"
     ],
-    "closing": false,
+    "closing": true,
     "lat": 43.313083,
     "lon": -0.367188,
     "address": "2 avenue Poplawski à PAU",
